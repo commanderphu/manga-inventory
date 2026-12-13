@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
+import 'api_client.dart';
 import '../config/api_config.dart';
 
 class AuthService {
@@ -41,7 +41,7 @@ class AuthService {
 
   /// Login
   Future<Map<String, dynamic>> login(String email, String password) async {
-    final response = await http.post(
+    final response = await ApiClient.post(
       Uri.parse('$baseUrl/api/auth/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
@@ -66,7 +66,7 @@ class AuthService {
     String name,
     String password,
   ) async {
-    final response = await http.post(
+    final response = await ApiClient.post(
       Uri.parse('$baseUrl/api/auth/register'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
@@ -91,7 +91,7 @@ class AuthService {
     final token = await getToken();
     if (token == null) throw Exception('No token found');
 
-    final response = await http.get(
+    final response = await ApiClient.get(
       Uri.parse('$baseUrl/api/auth/me'),
       headers: {
         'Content-Type': 'application/json',
@@ -116,7 +116,7 @@ class AuthService {
     final token = await getToken();
     if (token == null) throw Exception('No token found');
 
-    final response = await http.put(
+    final response = await ApiClient.put(
       Uri.parse('$baseUrl/api/auth/settings'),
       headers: {
         'Content-Type': 'application/json',

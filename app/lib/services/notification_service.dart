@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:http/http.dart' as http;
+import 'api_client.dart';
 import 'package:flutter/foundation.dart';
 import '../config/api_config.dart';
 
@@ -103,7 +103,7 @@ class NotificationService {
         return;
       }
 
-      final response = await http.post(
+      final response = await ApiClient.post(
         Uri.parse('$baseUrl/api/auth/device-token'),
         headers: {
           'Content-Type': 'application/json',
@@ -138,7 +138,7 @@ class NotificationService {
       final fcmToken = await getToken();
       if (fcmToken == null) return;
 
-      final response = await http.delete(
+      final response = await ApiClient.delete(
         Uri.parse('$baseUrl/api/auth/device-token'),
         headers: {
           'Content-Type': 'application/json',

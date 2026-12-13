@@ -189,7 +189,7 @@ class _MangaEditScreenState extends ConsumerState<MangaEditScreen> {
 
       final updated =
           await SyncService.instance.updateManga(widget.manga.id, updates);
-      final isOffline = !SyncService.instance.isOnline;
+      final isOffline = !SyncService.instance.canReachServer;
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

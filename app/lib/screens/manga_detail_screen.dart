@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/manga.dart';
 import '../providers/manga_providers.dart';
 import '../services/cover_cache.dart';
+import '../services/sync_service.dart';
 import '../widgets/detail_card.dart';
 import 'manga_edit_screen.dart';
 import '../theme/app_theme.dart';
@@ -182,8 +183,7 @@ class MangaDetailScreen extends ConsumerWidget {
                             ),
                             onTap: () async {
                               try {
-                                final apiService = ref.read(mangaApiProvider);
-                                await apiService.updateManga(
+                                await SyncService.instance.updateManga(
                                     manga.id, {'read': !manga.read});
                                 ref.invalidate(mangaListProvider);
                                 ref.invalidate(statsProvider);
@@ -261,8 +261,7 @@ class MangaDetailScreen extends ConsumerWidget {
             onPressed: () async {
               Navigator.pop(context); // Close dialog
               try {
-                final apiService = ref.read(mangaApiProvider);
-                await apiService.deleteManga(manga.id);
+                await SyncService.instance.deleteManga(manga.id);
                 ref.invalidate(mangaListProvider);
                 ref.invalidate(statsProvider);
                 if (context.mounted) {

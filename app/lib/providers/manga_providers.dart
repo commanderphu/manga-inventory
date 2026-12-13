@@ -29,8 +29,11 @@ final itemsPerPageProvider = StateProvider<int>((ref) => 20);
 // Provider for manga list – uses SyncService (online → API, offline → local DB)
 final mangaListProvider =
     FutureProvider.autoDispose<MangaListResponse>((ref) async {
-  // Watch connectivity to auto-refresh when coming back online
+  // Neu laden bei Netzwechsel, wenn der Server weg ist oder wiederkommt,
+  // und nach jeder Vollsynchronisation (#35)
   ref.watch(connectivityProvider);
+  ref.watch(serverReachableProvider);
+  ref.watch(lastSyncProvider);
 
   final search = ref.watch(searchQueryProvider);
   final genre = ref.watch(genreFilterProvider);
@@ -60,5 +63,7 @@ final mangaListProvider =
 // Provider for stats – uses SyncService
 final statsProvider = FutureProvider.autoDispose<MangaStats>((ref) async {
   ref.watch(connectivityProvider);
+  ref.watch(serverReachableProvider);
+  ref.watch(lastSyncProvider);
   return await SyncService.instance.getStats();
 });

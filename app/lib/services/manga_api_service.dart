@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'api_client.dart';
 import '../models/manga.dart';
 import '../config/api_config.dart';
 
@@ -50,7 +50,7 @@ class MangaApiService {
     final uri =
         Uri.parse('$baseUrl/api/manga').replace(queryParameters: queryParams);
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await ApiClient.get(uri, headers: _headers);
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
@@ -64,7 +64,7 @@ class MangaApiService {
   Future<Manga> getManga(String id) async {
     final uri = Uri.parse('$baseUrl/api/manga/$id');
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await ApiClient.get(uri, headers: _headers);
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
@@ -80,7 +80,7 @@ class MangaApiService {
   Future<Manga> createManga(Manga manga) async {
     final uri = Uri.parse('$baseUrl/api/manga');
 
-    final response = await http.post(
+    final response = await ApiClient.post(
       uri,
       headers: _headers,
       body: jsonEncode(manga.toJson()),
@@ -98,7 +98,7 @@ class MangaApiService {
   Future<Manga> updateManga(String id, Map<String, dynamic> updates) async {
     final uri = Uri.parse('$baseUrl/api/manga/$id');
 
-    final response = await http.put(
+    final response = await ApiClient.put(
       uri,
       headers: _headers,
       body: jsonEncode(updates),
@@ -118,7 +118,7 @@ class MangaApiService {
   Future<void> deleteManga(String id) async {
     final uri = Uri.parse('$baseUrl/api/manga/$id');
 
-    final response = await http.delete(uri, headers: _headers);
+    final response = await ApiClient.delete(uri, headers: _headers);
 
     if (response.statusCode != 200) {
       if (response.statusCode == 404) {
@@ -133,7 +133,7 @@ class MangaApiService {
   Future<MangaStats> getStats() async {
     final uri = Uri.parse('$baseUrl/api/manga/stats/summary');
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await ApiClient.get(uri, headers: _headers);
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
@@ -147,7 +147,7 @@ class MangaApiService {
   Future<bool> checkHealth() async {
     try {
       final uri = Uri.parse('$baseUrl/health');
-      final response = await http.get(uri);
+      final response = await ApiClient.get(uri);
       return response.statusCode == 200;
     } catch (e) {
       return false;

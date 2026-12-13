@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/manga_providers.dart';
+import '../services/server_status.dart';
 import '../widgets/manga_list_tile.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/pagination_widget.dart';
@@ -144,6 +145,9 @@ class _MangaListScreenState extends ConsumerState<MangaListScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
+                // Von Hand aktualisieren heißt: jetzt versuchen, nicht erst
+                // nach Ablauf der Pause (#35)
+                ServerStatus.instance.resetPause();
                 ref.invalidate(mangaListProvider);
                 ref.invalidate(statsProvider);
               },

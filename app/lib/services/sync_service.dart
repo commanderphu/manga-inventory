@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../models/manga.dart';
 import 'cover_cache.dart';
 import 'manga_api_service.dart';
 import 'local_db_service.dart';
+import 'server_status.dart';
 
 class SyncService {
   static SyncService? _instance;
@@ -12,7 +18,19 @@ class SyncService {
   bool _isSyncing = false;
   final LocalDbService _localDb = LocalDbService();
 
-  SyncService._internal();
+  static const _storage = FlutterSecureStorage();
+  static const _lastSyncKey = 'last_full_sync';
+
+  /// Zeitpunkt der letzten vollständigen Synchronisation (für das Banner).
+  final ValueNotifier<DateTime?> lastSync = ValueNotifier(null);
+
+  /// Prüft nach Ablauf der Pause, ob der Server wieder antwortet.
+  Timer? _probeTimer;
+
+  SyncService._internal() {
+    _loadLastSync();
+    ServerStatus.instance.addListener(_onServerStatusChanged);
+  }
 
   static SyncService get instance {
     _instance ??= SyncService._internal();
@@ -23,6 +41,9 @@ class SyncService {
 
   bool get isOnline => _isOnline;
 
+  /// Netz da und Server antwortet – sonst landen Änderungen in der Warteschlange.
+  bool get canReachServer => _isOnline && ServerStatus.instance.isReachable;
+
   void setAuthToken(String? token) {
     _authToken = token;
   }
@@ -31,8 +52,37 @@ class SyncService {
     final wasOffline = !_isOnline;
     _isOnline = isOnline;
     if (isOnline && wasOffline) {
+      // Neues Netz, neue Chance: Pause verwerfen und gleich nachsehen
+      ServerStatus.instance.resetPause();
+      if (!ServerStatus.instance.isReachable) _scheduleProbe();
       syncPendingOperations();
     }
+  }
+
+  Future<void> _loadLastSync() async {
+    final stored = await _storage.read(key: _lastSyncKey);
+    if (stored != null) lastSync.value = DateTime.tryParse(stored);
+  }
+
+  void _onServerStatusChanged() {
+    if (ServerStatus.instance.isReachable) {
+      _probeTimer?.cancel();
+      // Server ist zurück: Warteschlange nachreichen, Bestand auffrischen
+      syncPendingOperations().then((_) => syncAll());
+    } else {
+      _scheduleProbe();
+    }
+  }
+
+  void _scheduleProbe() {
+    _probeTimer?.cancel();
+    final wait = ServerStatus.instance.pauseRemaining ?? Duration.zero;
+    _probeTimer = Timer(wait, () async {
+      if (!_isOnline || ServerStatus.instance.isReachable) return;
+      final healthy = await _api.checkHealth();
+      // Antwortet er wieder, übernimmt _onServerStatusChanged
+      if (!healthy && !ServerStatus.instance.isReachable) _scheduleProbe();
+    });
   }
 
   Iterable<String> _coverUrls(List<Manga> mangas) => mangas
@@ -53,6 +103,9 @@ class SyncService {
         await _localDb.cacheMangas(page.data);
         covers.addAll(_coverUrls(page.data));
       }
+      final now = DateTime.now();
+      lastSync.value = now;
+      await _storage.write(key: _lastSyncKey, value: now.toIso8601String());
       // Nicht abwarten: Cover laden im Hintergrund weiter (#35)
       CoverCache.prefetch(covers);
     } catch (_) {
