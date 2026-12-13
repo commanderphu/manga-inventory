@@ -1,9 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/manga.dart';
 import '../providers/manga_providers.dart';
 import '../screens/manga_detail_screen.dart';
 import '../screens/manga_edit_screen.dart';
+import '../services/cover_cache.dart';
 import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
 
@@ -23,14 +25,16 @@ class MangaListTile extends ConsumerWidget {
         leading: manga.coverImage != null
             ? ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: Image.network(
-                  manga.coverImage!,
+                child: CachedNetworkImage(
+                  imageUrl: manga.coverImage!,
+                  cacheManager: CoverCache.instance,
                   width: 40,
                   height: 60,
+                  // Nur so groß dekodieren, wie angezeigt wird (40 × 60 bei bis zu 3x)
+                  memCacheWidth: 120,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return _coverPlaceholder();
-                  },
+                  placeholder: (context, url) => _coverPlaceholder(),
+                  errorWidget: (context, url, error) => _coverPlaceholder(),
                 ),
               )
             : _coverPlaceholder(),

@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../models/manga.dart';
 import '../providers/manga_providers.dart';
+import '../services/cover_cache.dart';
 import '../widgets/detail_card.dart';
 import 'manga_edit_screen.dart';
 import '../theme/app_theme.dart';
@@ -15,6 +17,13 @@ class MangaDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dateFormat = DateFormat('dd.MM.yyyy');
+    // Ohne Cover, beim Laden und bei Fehlern: grau mit Buch-Symbol
+    final coverFallback = Container(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(
+        child: Icon(Icons.book, size: 100),
+      ),
+    );
 
     return Scaffold(
       body: CustomScrollView(
@@ -39,28 +48,15 @@ class MangaDetailScreen extends ConsumerWidget {
               background: manga.coverImage != null
                   ? Hero(
                       tag: 'manga-cover-${manga.id}',
-                      child: Image.network(
-                        manga.coverImage!,
+                      child: CachedNetworkImage(
+                        imageUrl: manga.coverImage!,
+                        cacheManager: CoverCache.instance,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            child: const Center(
-                              child: Icon(Icons.book, size: 100),
-                            ),
-                          );
-                        },
+                        placeholder: (context, url) => coverFallback,
+                        errorWidget: (context, url, error) => coverFallback,
                       ),
                     )
-                  : Container(
-                      color:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      child: const Center(
-                        child: Icon(Icons.book, size: 100),
-                      ),
-                    ),
+                  : coverFallback,
             ),
           ),
 

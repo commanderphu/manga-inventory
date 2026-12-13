@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../models/manga.dart';
+import 'cover_cache.dart';
 import 'manga_api_service.dart';
 import 'local_db_service.dart';
 
@@ -34,17 +35,26 @@ class SyncService {
     }
   }
 
+  Iterable<String> _coverUrls(List<Manga> mangas) => mangas
+      .map((m) => m.coverImage)
+      .whereType<String>()
+      .where((url) => url.isNotEmpty);
+
   /// Fetch all manga from API and cache locally
   Future<void> syncAll() async {
     if (!_isOnline) return;
     try {
       final first = await _api.getMangas(page: 1, limit: 100);
       await _localDb.cacheMangas(first.data);
+      final covers = <String>[..._coverUrls(first.data)];
       final totalPages = first.pagination.pages;
       for (int p = 2; p <= totalPages; p++) {
         final page = await _api.getMangas(page: p, limit: 100);
         await _localDb.cacheMangas(page.data);
+        covers.addAll(_coverUrls(page.data));
       }
+      // Nicht abwarten: Cover laden im Hintergrund weiter (#35)
+      CoverCache.prefetch(covers);
     } catch (_) {
       // Sync failed silently - try again later
     }

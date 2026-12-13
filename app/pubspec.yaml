@@ -22,6 +22,7 @@ dependencies:
   # UI
   cupertino_icons: ^1.0.6
   cached_network_image: ^3.3.0
+  flutter_cache_manager: ^3.4.1
 
   # Scanner & Image
   mobile_scanner: ^5.2.3
